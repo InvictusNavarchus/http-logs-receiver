@@ -18,16 +18,28 @@ app.use(express.json());
 
 app.post('/logs', (req: Request, res: Response) => {
   const logData = req.body;
-  const timestamp = new Date().toISOString();
-  const logFilePath = path.join(dataDir, `${timestamp}.json`);
 
-  fs.writeFile(logFilePath, JSON.stringify(logData, null, 2), (err) => {
+  const dataLogPath = path.join(dataDir, 'logs.jsonl');
+  const prettyLogPath = path.join(dataDir, 'logs_pretty.json');
+
+  const dataLogEntry = JSON.stringify(logData) + '\n';
+  const prettyLogEntry = JSON.stringify(logData, null, 2) + '\n';
+
+  fs.appendFile(dataLogPath, dataLogEntry, (err) => {
     if (err) {
-      console.error('Failed to write log file:', err);
+      console.error('Failed to write to data log file:', err);
+      // Still try to write to the other file
+    }
+  });
+
+  fs.appendFile(prettyLogPath, prettyLogEntry, (err) => {
+    if (err) {
+      console.error('Failed to write to pretty log file:', err);
       return res.status(500).send('Failed to store log');
     }
-    res.status(200).send('Log received');
   });
+
+  res.status(200).send('Log received');
 });
 
 app.listen(port, () => {
